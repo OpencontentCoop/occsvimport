@@ -162,6 +162,13 @@ class CSVImportValidatedHandler extends SQLIImportAbstractHandler implements ISQ
             $this->result['finished_at'] = time();
             $this->saveResult();
             SafeImportStore::deleteCsv($this->validationId); // dati personali: mai più del necessario
+            // a ogni importazione (cioè a ogni esecuzione del cron di sqliimport che ne trova una) si ripulisce anche lo
+            // stato scaduto di altri controlli abbandonati: nessun cron aggiuntivo
+            try {
+                SafeImportStore::purgeExpired(SafeImportConfig::fromIni());
+            } catch (Throwable $e) {
+                SafeImportLog::error('exception', ['where' => 'cleanup_purge'] + SafeImportLog::exceptionContext($e));
+            }
             SafeImportLog::event('import_end', [
                 'validation' => substr($this->validationId, 0, 8),
                 'class' => $this->classIdentifier,

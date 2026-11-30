@@ -87,7 +87,7 @@ Righe di `ezsite_data` (condivisa tra container, anche quello del cron di ripieg
 | `r` | risultato (creati, ids, avanzamento dell'annullamento) |
 | `h` | battito dell'handler |
 
-`SafeImportStore::purgeExpired` ripulisce a ogni controllo e conferma **e dal cron**: `cronjobs/csvimport_purge.php` è agganciato alle parti `sqliimport_run` e `sqliimport_cleanup` (`settings/cronjob.ini.append.php`), che girano già su tutti i tenant. Senza il cron i dati personali di un controllo abbandonato resterebbero finché qualcuno non ne esegue un altro. L'`id` è sempre validato (`ImportGuard::isValidValidationId`: 32 esadecimali) prima di entrare in un nome.
+`SafeImportStore::purgeExpired` ripulisce lo stato scaduto a ogni controllo, a ogni conferma e alla fine di ogni importazione (`cleanup()` dell'handler, che gira dentro il cron di sqliimport già esistente): **nessun cron aggiuntivo**. Resta un limite noto: un controllo abbandonato su un ente dove poi nessuno usa più la funzione resta in `ezsite_data` (al massimo `MaxPendingValidations` per utente, ciascuno fino a `MaxFileSizeBytes`) finché qualcuno non esegue un nuovo controllo, una conferma o un'importazione. L'`id` è sempre validato (`ImportGuard::isValidValidationId`: 32 esadecimali) prima di entrare in un nome.
 
 ## Sicurezza (cose da non rompere)
 
