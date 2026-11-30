@@ -80,4 +80,19 @@ foreach (['+1', '-1', '@x', "\t=1"] as $v) {
 $o = (new CsvImportReport())->toAnnotatedCsv(['A'], [2 => ["a;b \"c\"\nd"]]);
 check('virgolette raddoppiate e cella quotata', true, strpos($o, '"a;b ""c""' . "\nd" . '";OK') !== false);
 
+
+// avvisi: se sono troppi se ne mostrano i primi N e una riga finale con quanti mancano
+$w = [];
+for ($i = 1; $i <= 5000; $i++) {
+    $w[] = ['row' => 1, 'column' => 'c' . $i, 'code' => 'column_ignored', 'message' => 'm' . $i];
+}
+$cut = CsvImportReport::limitWarnings($w, 20);
+check('avvisi: 20 + riga finale', 21, count($cut));
+check('avvisi: i primi restano', 'm20', $cut[19]['message']);
+check('avvisi: riga finale dice quanti mancano', '…e altri 4980 avvisi.', $cut[20]['message']);
+check('avvisi: riga finale ha il codice', 'warnings_more', $cut[20]['code']);
+check('avvisi: sotto il tetto restano tutti', 20, count(CsvImportReport::limitWarnings(array_slice($w, 0, 20), 20)));
+check('avvisi: uno solo in più', '…e un altro avviso.', CsvImportReport::limitWarnings(array_slice($w, 0, 21), 20)[20]['message']);
+check('avvisi: vuoti', [], CsvImportReport::limitWarnings([], 20));
+
 done();

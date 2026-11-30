@@ -99,8 +99,12 @@ class SafeImportState
             $total = isset($result['created']) ? (int)$result['created'] : 0;
             $left = count((array)$result['undo_queue']);
             $out['state'] = 'undoing';
-            $out['blocking'] = false;
-            $out['undo_available'] = true;
+            // finché l'annullamento è attivo (un lotto negli ultimi StaleRunningMinutes) non si accettano nuovi controlli
+            // né conferme sulla stessa pagina e classe: il confronto con l'esistente vedrebbe contenuti a metà strada.
+            // Se resta fermo (pagina chiusa) smette di bloccare, ma si può ancora riprendere.
+            $lastActivity = !empty($result['undo_last_at']) ? (int)$result['undo_last_at'] : (!empty($result['undo_started_at']) ? (int)$result['undo_started_at'] : 0);
+            $out['blocking'] = $lastActivity > 0 && ($now - $lastActivity) <= (int)$config['StaleRunningMinutes'] * 60;
+            $out['undo_available'] = self::undoEnabled($config);
             $out['undo_progress'] = ['done' => max(0, $total - $left), 'total' => $total];
             $out['message'] = CsvImportMessages::text('undo_progress', ['fatti' => max(0, $total - $left), 'totale' => $total]);
 
@@ -136,9 +140,17 @@ class SafeImportState
         return self::undo($out, $result, $config, $now);
     }
 
+    /**
+     * L'annullamento si può spegnere da configurazione (UndoEnabled); senza la chiave è acceso.
+     */
+    private static function undoEnabled(array $config)
+    {
+        return !array_key_exists('UndoEnabled', $config) || (bool)$config['UndoEnabled'];
+    }
+
     private static function undo(array $out, $result, array $config, $now)
     {
-        if (!$result || (int)$result['created'] < 1 || !empty($result['undone_at'])) {
+        if (!self::undoEnabled($config) || !$result || (int)$result['created'] < 1 || !empty($result['undone_at'])) {
             return $out;
         }
         $finished = !empty($result['finished_at']) ? (int)$result['finished_at'] : $now;

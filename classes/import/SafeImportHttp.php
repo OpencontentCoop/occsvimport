@@ -18,6 +18,22 @@ class SafeImportHttp
         self::json(['ok' => false, 'code' => $code, 'message' => CsvImportMessages::text($code, $params)], $status);
     }
 
+    /**
+     * Il nodo scritto dal browser: solo un numero (vedi ImportGuard::parseNodeId), altrimenti 400.
+     *
+     * @param mixed $raw
+     * @return int
+     */
+    public static function nodeId($raw)
+    {
+        $nodeId = ImportGuard::parseNodeId($raw);
+        if ($nodeId === null) {
+            self::fail('node_invalid', [], 400);
+        }
+
+        return $nodeId;
+    }
+
     public static function csv($filename, $content)
     {
         self::headers(200, 'text/csv; charset=utf-8');

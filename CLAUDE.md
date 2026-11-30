@@ -57,6 +57,7 @@ Il ruolo `Editor Trasparenza` non ha ancora la policy: dove concederla (installe
 | `MaxRows` | 2000 | righe massime per file |
 | `MaxFileSizeBytes` | 5242880 | dimensione massima (5 MB) |
 | `RetentionMinutes` | 60 | validità di un controllo non confermato |
+| `UndoEnabled` | enabled | l'annullamento si può spegnere (`disabled`/`false`): senza, niente pulsante e la vista `undo` risponde 403. Un valore sconosciuto lo lascia acceso |
 | `UndoRetentionHours` | 24 | entro quante ore dalla fine dell'importazione si può annullare: dopo, altri possono aver già lavorato sui contenuti (modifiche, figli, riferimenti) e l'annullamento diventerebbe rischioso |
 | `QueueAlertMinutes` | 15 | oltre, il modale segnala che l'import in coda non è partito |
 | `StaleRunningMinutes` | 30 | oltre, un import «in esecuzione» senza battito è considerato fermo e recuperato |
@@ -99,11 +100,15 @@ Righe di `ezsite_data` (condivisa tra container, anche quello del cron di ripieg
 - **Google Fogli esporta sempre con la virgola**: `SafeImportSource::commaToSemicolon` ricodifica il CSV con il `;` subito dopo il download, così da lì in poi è identico a un file caricato. Senza, ogni foglio veniva rifiutato con «le colonne devono essere separate da punto e virgola» (difetto trovato solo provando un foglio vero).
 - **Colonne con lo stesso nome** (es. `bando` ha sei campi «Tipologia documento»): il modello scarica le intestazioni come `Nome [codice]`, che è univoco e non cambia se cambia l'etichetta; anche il solo codice (`finanza_types`) funziona. Un nome ambiguo scritto a mano dà `column_ambiguous` con l'elenco delle intestazioni possibili.
 - Conferma: lo stato del controllo si rilegge **dentro il blocco della coda** (`ImportGuard::confirmedConflict`): una richiesta rimasta ferma non può riaccodare un controllo già confermato.
+- Annullamento in corso: finché un annullamento è attivo (un lotto negli ultimi `StaleRunningMinutes`, campo `undo_last_at`) *Controlla* e *Conferma* sulla stessa pagina e classe rispondono `undo_running` (409): il confronto con l'esistente vedrebbe contenuti a metà strada e un import ricreerebbe righe che stanno per sparire. Se l'annullamento resta fermo (pagina chiusa) smette di bloccare, ma si può ancora riprendere (`SafeImportState`, `SafeImportQueue::undoInProgress`).
+- Parametri dal browser: il nodo è accettato solo se è un numero (`ImportGuard::parseNodeId`, altrimenti 400 `node_invalid`); un `.csv` che in realtà è una pagina HTML riceve `file_is_html`; gli avvisi mostrati sono al massimo 20 più una riga «…e altri N avvisi» (`CsvImportReport::limitWarnings`).
+- Token CSRF scaduto o mancante: lo rifiuta l'estensione di piattaforma (`ezformtoken`) con un 500 HTML, prima del nostro codice. Comportamento di tutto il sito, non lo cambiamo: nei grafici compare come errore 500.
+- **Limite noto, dimensione della richiesta**: nginx riceve per intero un corpo molto più grande del nostro limite (provato con 90 MB: 7,8 s) e solo dopo PHP lo rifiuta. Serve un utente con il permesso `safe_import`, quindi il rischio è basso; un `client_max_body_size` di pochi MB sull'indirizzo `/csvimport/validate` è la mitigazione, da decidere a livello di infrastruttura (non è nel codice di questa estensione).
 - Upload: i limiti di PHP (`upload_max_filesize`, `post_max_size`) li applica PHP prima del nostro codice; `validate.php` li riconosce (`ImportGuard::checkUpload`) e risponde «troppo grande» con il limite effettivo (il più basso tra configurazione e PHP). Oltre i limiti di nginx (`client_max_body_size`) risponde nginx con un 413 HTML e il JS mostra l'errore generico: il modale avvisa comunque prima dell'invio se il file supera il massimo configurato.
 
 ## Log
 
-`var/log/csvimport_safe.log`, una riga JSON per evento (`validate`, `confirm`, `undo_*`, `access_denied`, `purge`, `trim_pending`, `exception`, …). **Nessun dato personale**: ci sono id, conteggi, classe, durata in ms; mai valori delle celle. Gli errori vanno anche in `error.log`.
+`var/log/csvimport_safe.log` **e standard error** (riga con prefisso `csvimport_safe `, così Loki su Boat la raccoglie: i file dentro il container non sono raccolti e si perdono a ogni rilascio; non lo standard output, che nel cron è l'output del comando). Una riga JSON per evento (`validate`, `confirm`, `undo_*`, `access_denied`, `purge`, `trim_pending`, `exception`, …). **Nessun dato personale**: ci sono id, conteggi, classe, durata in ms; mai valori delle celle. Gli errori vanno anche in `error.log`.
 
 ## Test
 

@@ -66,6 +66,27 @@ class CsvImportReport
         return array_values($rows);
     }
 
+    /**
+     * Gli avvisi mostrati al redattore: i primi $max e, se ce ne sono di più, una riga finale con quanti mancano
+     * (un file con migliaia di colonne sconosciute non deve produrre una risposta enorme). Il conteggio resta in `counts`.
+     *
+     * @param array $warnings righe come in rows() (row, column, code, message)
+     * @param int $max
+     * @return array
+     */
+    public static function limitWarnings(array $warnings, $max)
+    {
+        $max = max(1, (int)$max);
+        if (count($warnings) <= $max) {
+            return array_values($warnings);
+        }
+        $cut = array_slice(array_values($warnings), 0, $max);
+        $more = count($warnings) - $max;
+        $cut[] = ['row' => 0, 'column' => '', 'code' => 'warnings_more', 'message' => CsvImportMessages::text('warnings_more', ['altri' => $more])];
+
+        return $cut;
+    }
+
     public function rows()
     {
         return $this->entries;

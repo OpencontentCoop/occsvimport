@@ -47,7 +47,7 @@ class SafeImportQueue
             if ($existing['state']['blocking']) {
                 $db->rollback();
 
-                return ['ok' => false, 'code' => 'import_running', 'params' => ['codice' => $existing['item']->attribute('id')], 'item' => null];
+                return ['ok' => false, 'code' => $existing['state']['state'] === 'undoing' ? 'undo_running' : 'import_running', 'params' => ['codice' => $existing['item']->attribute('id')], 'item' => null];
             }
         }
 
@@ -70,6 +70,23 @@ class SafeImportQueue
         $db->commit();
 
         return ['ok' => true, 'code' => null, 'params' => [], 'item' => $item];
+    }
+
+    /**
+     * C'è un annullamento attivo su questa pagina e classe? Se sì, Controlla non deve partire: confronterebbe il file
+     * con contenuti che stanno finendo nel cestino.
+     *
+     * @return int|null codice IMP dell'annullamento in corso
+     */
+    public static function undoInProgress($nodeId, $classIdentifier, array $config)
+    {
+        foreach (self::itemsFor($nodeId, $classIdentifier, $config, 50) as $existing) {
+            if ($existing['state']['state'] === 'undoing' && $existing['state']['blocking']) {
+                return (int)$existing['item']->attribute('id');
+            }
+        }
+
+        return null;
     }
 
     /**

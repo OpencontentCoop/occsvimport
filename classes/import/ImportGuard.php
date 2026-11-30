@@ -9,6 +9,29 @@
 class ImportGuard
 {
     /**
+     * Il nodo arriva dal browser: solo cifre (un intero positivo). `(int)'4346 OR 1=1'` darebbe 4346: meglio rifiutare
+     * ciò che non è un numero che interpretarlo. Il modale invia sempre un numero.
+     *
+     * @param mixed $raw
+     * @return int|null null se non valido
+     */
+    public static function parseNodeId($raw)
+    {
+        if (is_int($raw)) {
+            $raw = (string)$raw;
+        }
+        if (!is_string($raw)) {
+            return null;
+        }
+        $raw = trim($raw);
+        if (!preg_match('/^[1-9][0-9]{0,9}$/', $raw) || (int)$raw > 2147483647) {
+            return null;
+        }
+
+        return (int)$raw;
+    }
+
+    /**
      * @param int $count righe di dati (intestazione esclusa)
      * @param int $max
      * @return array{ok:bool,code:?string,params:array}
