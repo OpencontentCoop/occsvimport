@@ -43,6 +43,10 @@ class SafeImportConfig
             $config[$key] = (is_numeric($value) && (int)$value >= 1 && (string)(int)$value === trim((string)$value)) ? (int)$value : $default;
         }
 
+        // annullamento: acceso salvo valore esplicito di spegnimento (un valore sconosciuto non toglie la rete di sicurezza)
+        $undo = isset($raw['UndoEnabled']) ? $raw['UndoEnabled'] : true;
+        $config['UndoEnabled'] = $undo !== false && !in_array(strtolower(trim((string)$undo)), ['false', 'disabled', '0', 'no', 'off'], true);
+
         $classes = [];
         foreach ((array)(isset($raw['EnabledClasses']) ? $raw['EnabledClasses'] : []) as $class) {
             $class = trim((string)$class);

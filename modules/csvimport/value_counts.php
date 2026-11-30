@@ -5,7 +5,7 @@
  */
 SafeImportHttp::requireMethod('GET');
 $http = eZHTTPTool::instance();
-$access = SafeImportAccess::authorize((int)$http->getVariable('NodeID', 0), (string)$http->getVariable('ClassIdentifier', ''), false);
+$access = SafeImportAccess::authorize(SafeImportHttp::nodeId($http->getVariable('NodeID', 0)), (string)$http->getVariable('ClassIdentifier', ''), false);
 if (!$access['ok']) {
     SafeImportHttp::fail($access['code'], [], $access['status']);
 }

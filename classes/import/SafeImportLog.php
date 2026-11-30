@@ -13,6 +13,9 @@ class SafeImportLog
 {
     const FILE = 'csvimport_safe.log';
 
+    /** Prefisso della riga sullo standard error: Loki (Boat) raccoglie stdout/stderr dei container, non i file. */
+    const STDERR_PREFIX = 'csvimport_safe ';
+
     const MAX_STRING = 200;
 
     /**
@@ -53,6 +56,14 @@ class SafeImportLog
         return json_encode($record, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR);
     }
 
+    /**
+     * La stessa riga JSON per lo standard error, con il prefisso fisso e un solo a capo finale.
+     */
+    public static function stderrLine($event, array $context)
+    {
+        return self::STDERR_PREFIX . self::line($event, $context) . "\n";
+    }
+
     private static function write($event, array $context, $alsoError)
     {
         try {
@@ -60,6 +71,13 @@ class SafeImportLog
                 $context['user'] = (int)eZUser::currentUserID();
             }
             $line = self::line($event, $context);
+            // standard error: è ciò che il monitoraggio raccoglie (il file resta solo nel container).
+            // Lo standard output no: nel cron è l'output del comando e nelle richieste web è la risposta.
+            if (defined('STDERR')) {
+                @fwrite(STDERR, self::STDERR_PREFIX . $line . "\n");
+            } else {
+                @file_put_contents('php://stderr', self::STDERR_PREFIX . $line . "\n");
+            }
             if (class_exists('eZLog')) {
                 eZLog::write($line, self::FILE);
                 if ($alsoError) {

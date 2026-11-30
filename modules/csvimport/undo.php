@@ -29,6 +29,10 @@ if (!$access['ok']) {
     SafeImportHttp::fail($access['code'], [], $access['status']);
 }
 $config = $access['config'];
+if (empty($config['UndoEnabled'])) {
+    SafeImportLog::event('undo_rejected', ['import' => $importId, 'why' => 'undo_disabled']);
+    SafeImportHttp::fail('undo_disabled', [], 403);
+}
 if (!ImportGuard::isValidValidationId($vid)) {
     SafeImportHttp::fail('undo_nothing', [], 404);
 }
@@ -103,6 +107,7 @@ try {
         $processed[] = (int)$objectId;
     }
 
+    $result['undo_last_at'] = time(); // battito: finché è recente, nuovi controlli e conferme sulla pagina sono bloccati
     $result['undo_queue'] = array_values(array_diff($result['undo_queue'], $processed));
     $done = empty($result['undo_queue']);
     if ($done) {

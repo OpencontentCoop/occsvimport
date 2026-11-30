@@ -11,6 +11,7 @@ class CsvImportMessages
     private static $catalog = [
         // --- File (bloccano subito, nessuna riga analizzata)
         'file_not_csv' => 'Il file deve essere un CSV (estensione .csv). Se lavori con Excel: Salva con nome → CSV UTF-8.',
+        'file_is_html' => 'Il file non sembra un CSV: sembra una pagina web. Esporta di nuovo i dati in formato CSV.',
         'sheet_url_invalid' => 'Il link non è quello di un foglio Google Fogli. Copia l\'indirizzo dalla barra del browser, deve iniziare con https://docs.google.com/spreadsheets/d/.',
         'sheet_not_accessible' => 'Il foglio non è accessibile: condividilo con "chiunque abbia il link" (almeno come lettore) e riprova.',
         'source_missing' => 'Scegli un file CSV oppure incolla il link a un foglio Google Fogli.',
@@ -63,6 +64,9 @@ class CsvImportMessages
         'validation_has_errors' => 'Il file contiene errori: correggili e ricarica il file.',
         'import_running' => 'Un altro caricamento è in corso (IMP-{codice}). Attendi che finisca.',
         'data_changed' => 'Non è stato importato nulla: nel frattempo {motivo}. Ricontrolla il file.',
+        'undo_running' => 'Un annullamento è ancora in corso su questa pagina (IMP-{codice}). Attendi che finisca prima di caricare un nuovo file.',
+        'node_invalid' => 'La richiesta non è valida: ricarica la pagina e riprova.',
+        'warnings_more' => '…e {plurale:altri:un altro avviso:altri {altri} avvisi}.',
         'import_running_now' => 'Un altro caricamento è in corso. Attendi che finisca.',
         'permission_revoked' => 'Non è stato importato nulla: nel frattempo il tuo permesso di creare questi contenuti è stato tolto.',
         'queue_waiting_other' => 'In coda: un altro caricamento è in corso sul sito, questo partirà al termine (IMP-{codice}).',
@@ -82,6 +86,7 @@ class CsvImportMessages
         'undo_nothing' => 'Non c\'è niente da annullare.',
         'values_empty' => 'Non ci sono ancora contenuti che si possono indicare in questa colonna.',
         'column_unknown_values' => 'Per la colonna {colonna} non c\'è un elenco di valori ammessi.',
+        'undo_disabled' => 'L\'annullamento non è attivo su questo sito. Per togliere i contenuti creati usa la gestione dei contenuti.',
         'undo_expired' => 'L\'annullamento non è più disponibile.',
         'undo_forbidden' => 'Non hai il permesso di annullare questo caricamento.',
         'upload_failed' => 'Il caricamento del file non è riuscito. Riprova; se si ripete, contatta l\'assistenza.',
@@ -119,7 +124,7 @@ class CsvImportMessages
             return self::$catalog['unexpected'] . ' [' . $code . ']';
         }
         // {plurale:param:testo se 1:testo altrimenti}
-        $template = preg_replace_callback('/\{plurale:([a-z]+):([^:}]*):([^}]*)\}/', function ($m) use ($params) {
+        $template = preg_replace_callback('/\{plurale:([a-z]+):([^:}]*):((?:[^{}]|\{[a-z]+\})*)\}/', function ($m) use ($params) {
             return isset($params[$m[1]]) && (int)$params[$m[1]] === 1 ? $m[2] : $m[3];
         }, $template);
         $replace = [];

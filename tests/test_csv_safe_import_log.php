@@ -32,4 +32,11 @@ check('eccezione: messaggio senza a capo', 'errore con riga di troppo', $c['mess
 $l = json_decode(SafeImportLog::line('x', ['m' => 'società è già']), true);
 check('UTF-8', 'società è già', $l['m']);
 
+
+// riga per lo standard error: prefisso fisso (Loki la distingue dal resto) e una sola riga
+$e = SafeImportLog::stderrLine('undo_done', ['import' => 7, 'm' => "a\nb"]);
+check('stderr: prefisso', true, strpos($e, 'csvimport_safe {') === 0);
+check('stderr: una riga e a capo finale', 1, substr_count($e, "\n"));
+check('stderr: dopo il prefisso è JSON', 'undo_done', json_decode(substr(rtrim($e), strlen('csvimport_safe ')), true)['event']);
+
 done();

@@ -114,8 +114,35 @@ check('annullamento a metà: stato', 'undoing', $s['state']);
 check('annullamento a metà: riprendibile', true, $s['undo_available']);
 check('annullamento a metà: avanzamento', ['done' => 9, 'total' => 12], $s['undo_progress']);
 check('annullamento a metà: messaggio', 'Spostamento nel cestino in corso: 9 contenuti su 12.', $s['message']);
-check('annullamento a metà: non blocca nuovi import', false, $s['blocking']);
+check('annullamento a metà senza battito registrato: non blocca', false, $s['blocking']);
+// annullamento in corso con attività recente: blocca nuovi controlli/conferme sulla stessa pagina e classe
+$undoing = ['finished_at' => $now - 900, 'undo_queue' => [1, 2, 3], 'undone_ids' => [4, 5], 'undo_started_at' => $now - 600];
+$s = st(['item_status' => 3, 'result' => array_merge($ok, $undoing, ['undo_last_at' => $now - 20])]);
+check('annullamento attivo: stato', 'undoing', $s['state']);
+check('annullamento attivo (20 s fa): blocca', true, $s['blocking']);
+check('annullamento attivo: resta riprendibile', true, $s['undo_available']);
+$s = st(['item_status' => 3, 'result' => array_merge($ok, $undoing, ['undo_last_at' => $now - 30 * 60])]);
+check('annullamento fermo da 30 minuti esatti: ancora bloccante', true, $s['blocking']);
+$s = st(['item_status' => 3, 'result' => array_merge($ok, $undoing, ['undo_last_at' => $now - 30 * 60 - 1])]);
+check('annullamento fermo da oltre 30 minuti: non blocca più', false, $s['blocking']);
+check('annullamento fermo da oltre 30 minuti: si può riprendere', true, $s['undo_available']);
+$s = st(['item_status' => 3, 'result' => array_merge($ok, $undoing, ['undo_last_at' => null])]);
+check('annullamento: senza battito usa l\'avvio', 'undoing', $s['state']);
+check('annullamento avviato 10 minuti fa, nessun lotto ancora registrato: blocca', true, $s['blocking']);
 $s = st(['item_status' => 3, 'result' => array_merge($ok, ['finished_at' => $now - 50, 'undo_queue' => [1], 'undone_at' => $now])]);
 check('annullamento finito: la coda vuota/obsoleta non conta', 'undone', $s['state']);
+
+
+// annullamento spento da configurazione: mai disponibile, né dopo un import né a metà
+$off = array_merge($cfg, ['UndoEnabled' => false]);
+$base = ['item_status' => 3, 'code' => 7, 'requested_time' => $now - 60, 'now' => $now, 'heartbeat' => null, 'other_running' => false];
+$s = SafeImportState::derive(array_merge($base, ['result' => array_merge($ok, ['finished_at' => $now - 50])]), $off);
+check('annullamento spento: completato', 'completed', $s['state']);
+check('annullamento spento: non disponibile', false, $s['undo_available']);
+check('annullamento spento: non risulta scaduto', false, $s['undo_expired']);
+$s = SafeImportState::derive(array_merge($base, ['result' => array_merge($ok, ['finished_at' => $now - 50, 'undo_queue' => [1], 'undone_ids' => [2], 'undo_last_at' => $now - 5])]), $off);
+check('annullamento spento, coda rimasta: non riprendibile', false, $s['undo_available']);
+$s = SafeImportState::derive(array_merge($base, ['result' => array_merge($ok, ['finished_at' => $now - 50])]), array_merge($cfg, ['UndoEnabled' => true]));
+check('annullamento acceso esplicito: disponibile', true, $s['undo_available']);
 
 done();

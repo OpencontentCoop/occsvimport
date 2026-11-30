@@ -5,7 +5,7 @@
  * Alimenta la voce "Altro" della toolbar: nessun errore se non c'è nulla, solo elenco vuoto.
  */
 SafeImportHttp::requireMethod('GET');
-$nodeId = (int)eZHTTPTool::instance()->getVariable('NodeID', 0);
+$nodeId = SafeImportHttp::nodeId(eZHTTPTool::instance()->getVariable('NodeID', 0));
 $config = SafeImportConfig::fromIni();
 $classes = [];
 foreach ($config['EnabledClasses'] as $identifier) {

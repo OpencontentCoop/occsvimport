@@ -123,4 +123,24 @@ check('limite effettivo: vince il più basso', 2097152, ImportGuard::effectiveMa
 check('limite effettivo: nessun limite php', 5242880, ImportGuard::effectiveMax(5242880, null, null));
 check('limite effettivo: config più bassa', 1048576, ImportGuard::effectiveMax(1048576, 8388608, 8388608));
 
+
+// nodo: solo cifre (niente '4346 OR 1=1', niente esponenti, niente segni)
+check('nodo: numero', 4346, ImportGuard::parseNodeId('4346'));
+check('nodo: numero con spazi ai lati', 4346, ImportGuard::parseNodeId(' 4346 '));
+check('nodo: intero PHP', 4346, ImportGuard::parseNodeId(4346));
+foreach (['4346 OR 1=1', '4346;', '-5', '+5', '1e3', '4.5', '0x1A', '', 'abc', '0', '00', '99999999999999999999', null, [], ['1']] as $bad) {
+    check('nodo non valido: ' . json_encode($bad), null, ImportGuard::parseNodeId($bad));
+}
+check('nodo mancante (0 di default dei GET) è non valido', null, ImportGuard::parseNodeId(0));
+
+
+// annullamento attivabile: acceso di default, si spegne solo con un valore esplicito
+check('UndoEnabled: default acceso', true, SafeImportConfig::normalize([])['UndoEnabled']);
+foreach (['false', 'False', ' disabled ', '0', 'no', 'off', false, 0] as $off) {
+    check('UndoEnabled spento con ' . json_encode($off), false, SafeImportConfig::normalize(['UndoEnabled' => $off])['UndoEnabled']);
+}
+foreach (['true', 'enabled', '1', 'boh', '', true] as $on) {
+    check('UndoEnabled acceso con ' . json_encode($on), true, SafeImportConfig::normalize(['UndoEnabled' => $on])['UndoEnabled']);
+}
+
 done();

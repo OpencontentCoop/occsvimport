@@ -58,4 +58,15 @@ foreach (array_unique($used) as $code) {
 }
 check('scansione trova codici', true, count(array_unique($used)) > 5);
 
+
+// annullamento in corso, HTML al posto del CSV, avvisi in eccesso, nodo non valido
+check('annullamento in corso: messaggio', 'Un annullamento è ancora in corso su questa pagina (IMP-12). Attendi che finisca prima di caricare un nuovo file.', CsvImportMessages::text('undo_running', ['codice' => 12]));
+check('file HTML: messaggio', 'Il file non sembra un CSV: sembra una pagina web. Esporta di nuovo i dati in formato CSV.', CsvImportMessages::text('file_is_html'));
+check('avvisi in più: 1', '…e un altro avviso.', CsvImportMessages::text('warnings_more', ['altri' => 1]));
+check('avvisi in più: 4980', '…e altri 4980 avvisi.', CsvImportMessages::text('warnings_more', ['altri' => 4980]));
+check('nodo non valido', 'La richiesta non è valida: ricarica la pagina e riprova.', CsvImportMessages::text('node_invalid'));
+
+
+check('annullamento non attivo: messaggio', 'L\'annullamento non è attivo su questo sito. Per togliere i contenuti creati usa la gestione dei contenuti.', CsvImportMessages::text('undo_disabled'));
+
 done();

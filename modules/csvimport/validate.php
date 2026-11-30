@@ -19,7 +19,7 @@ if (!$upload['ok']) {
     SafeImportHttp::fail($upload['code'], ['massimo' => max(1, (int)floor($limit / 1048576))]);
 }
 $http = eZHTTPTool::instance();
-$nodeId = (int)$http->postVariable('NodeID', 0);
+$nodeId = SafeImportHttp::nodeId($http->postVariable('NodeID', 0));
 $classIdentifier = (string)$http->postVariable('ClassIdentifier', '');
 
 $access = SafeImportAccess::authorize($nodeId, $classIdentifier);
@@ -27,6 +27,12 @@ if (!$access['ok']) {
     SafeImportHttp::fail($access['code'], [], $access['status']);
 }
 $config = $access['config'];
+// un annullamento grande è ancora in corso su questa pagina e classe: il confronto con l'esistente non sarebbe affidabile
+$undoing = SafeImportQueue::undoInProgress($nodeId, $classIdentifier, $config);
+if ($undoing !== null) {
+    SafeImportLog::event('validate_rejected', ['code' => 'undo_running', 'node' => $nodeId, 'class' => $classIdentifier, 'import' => $undoing]);
+    SafeImportHttp::fail('undo_running', ['codice' => $undoing], 409);
+}
 SafeImportStore::purgeExpired($config);
 SafeImportStore::trimUser((int)eZUser::currentUserID(), (int)$config['MaxPendingValidations']);
 $max = (int)$config['MaxFileSizeBytes'];
@@ -40,6 +46,10 @@ if (eZHTTPFile::canFetch('ImportFile')) {
     $extension = strtolower(pathinfo((string)$file->attribute('original_filename'), PATHINFO_EXTENSION));
     $raw = (string)file_get_contents($path, false, null, 0, $max + 1);
     // solo CSV: un altro formato (xlsx, zip, anche se rinominato .csv) riceve un messaggio chiaro
+    if ($extension === 'csv' && SafeImportSource::looksLikeHtml($raw)) {
+        SafeImportLog::event('validate_rejected', ['code' => 'file_is_html', 'node' => $nodeId, 'class' => $classIdentifier, 'bytes' => strlen($raw)]);
+        SafeImportHttp::json(['ok' => true, 'valid' => false, 'fatal' => ['code' => 'file_is_html', 'message' => CsvImportMessages::text('file_is_html')]]);
+    }
     if ($extension !== 'csv' || SafeImportSource::looksLikeZip($raw)) {
         SafeImportLog::event('validate_rejected', ['code' => 'file_not_csv', 'node' => $nodeId, 'class' => $classIdentifier, 'bytes' => strlen($raw)]);
         SafeImportHttp::json(['ok' => true, 'valid' => false, 'fatal' => ['code' => 'file_not_csv', 'message' => CsvImportMessages::text('file_not_csv')]]);
@@ -134,6 +144,6 @@ SafeImportHttp::json([
     'fatal' => $res['fatal'] ? ['code' => $res['fatal']['code'], 'message' => CsvImportMessages::text($res['fatal']['code'], $res['fatal']['params'])] : null,
     'errors' => array_slice($errors, 0, 200),
     'errors_total' => count($errors),
-    'warnings' => $warnings,
+    'warnings' => CsvImportReport::limitWarnings($warnings, 20),
     'preview' => $res['preview'],
 ]);
