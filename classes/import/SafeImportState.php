@@ -25,7 +25,7 @@ class SafeImportState
     /**
      * @param array $in item_status, code (numero IMP), requested_time, now, result (array|null),
      *                  heartbeat (int|null), other_running (bool)
-     * @param array $config QueueAlertMinutes, StaleRunningMinutes, UndoRetentionDays
+     * @param array $config QueueAlertMinutes, StaleRunningMinutes, UndoRetentionHours
      * @return array state, message, delayed, blocking, created, undo_available, undo_expired
      */
     public static function derive(array $in, array $config)
@@ -142,7 +142,7 @@ class SafeImportState
             return $out;
         }
         $finished = !empty($result['finished_at']) ? (int)$result['finished_at'] : $now;
-        if (($now - $finished) > (int)$config['UndoRetentionDays'] * 86400) {
+        if (($now - $finished) > (int)$config['UndoRetentionHours'] * 3600) {
             $out['undo_expired'] = true;
 
             return $out;

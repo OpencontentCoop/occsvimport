@@ -96,7 +96,7 @@ class SafeImportStore
      * Ripulisce lo stato scaduto. Chiamata a ogni "Controlla" e "Conferma".
      * - non confermati: dopo RetentionMinutes
      * - confermati: solo dopo CONFIRMED_MAX_DAYS (il cron può partire dopo ore)
-     * - risultati: dopo UndoRetentionDays dalla fine
+     * - risultati: dopo UndoRetentionHours dalla fine
      *
      * @param array $config
      * @param int|null $now
@@ -128,7 +128,7 @@ class SafeImportStore
             }
             $result = self::loadResult($id);
             $finished = $result && !empty($result['finished_at']) ? (int)$result['finished_at'] : null;
-            if ($finished !== null && ($now - $finished) > (int)$config['UndoRetentionDays'] * 86400) {
+            if ($finished !== null && ($now - $finished) > (int)$config['UndoRetentionHours'] * 3600) {
                 self::delete($id);
                 $purged++;
             } elseif ($finished === null && ($now - (int)$record['confirmed_at']) > self::CONFIRMED_MAX_DAYS * 86400) {

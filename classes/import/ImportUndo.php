@@ -2,7 +2,7 @@
 
 /**
  * Cosa si può annullare di un import (D9). Logica pura.
- * Si annullano solo i contenuti non modificati dopo l'import; entro UndoRetentionDays.
+ * Si annullano solo i contenuti non modificati dopo l'import; entro UndoRetentionHours (di norma 24 ore: dopo, altri possono aver lavorato sui contenuti).
  */
 class ImportUndo
 {
@@ -71,23 +71,23 @@ class ImportUndo
     }
 
     /**
-     * Si può iniziare ad annullare? (finestra di UndoRetentionDays dalla fine dell'import).
+     * Si può iniziare ad annullare? (finestra di UndoRetentionHours dalla fine dell'import).
      */
-    public static function canStart($importCompletedAt, $now, $retentionDays)
+    public static function canStart($importCompletedAt, $now, $retentionHours)
     {
-        return ($now - $importCompletedAt) <= $retentionDays * 86400;
+        return ($now - $importCompletedAt) <= $retentionHours * 3600;
     }
 
     /**
      * @param array $createdObjects lista di ['id'=>int,'modified'=>int]
      * @param int $importCompletedAt
      * @param int $now
-     * @param int $retentionDays
+     * @param int $retentionHours
      * @return array{removable:int[],modified:int[],expired:bool}
      */
-    public static function plan(array $createdObjects, $importCompletedAt, $now, $retentionDays)
+    public static function plan(array $createdObjects, $importCompletedAt, $now, $retentionHours)
     {
-        if (($now - $importCompletedAt) > $retentionDays * 86400) {
+        if (($now - $importCompletedAt) > $retentionHours * 3600) {
             return ['removable' => [], 'modified' => [], 'expired' => true];
         }
         $removable = [];

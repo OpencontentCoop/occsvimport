@@ -61,7 +61,7 @@ try {
 
     $finished = !empty($result['finished_at']) ? (int)$result['finished_at'] : (int)$item->attribute('requested_time');
     if (!isset($result['undo_queue'])) {
-        if (!ImportUndo::canStart($finished, time(), (int)$config['UndoRetentionDays'])) {
+        if (!ImportUndo::canStart($finished, time(), (int)$config['UndoRetentionHours'])) {
             $db->rollback();
             SafeImportHttp::fail('undo_expired', [], 410);
         }

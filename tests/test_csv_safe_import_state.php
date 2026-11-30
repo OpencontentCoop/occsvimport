@@ -6,7 +6,7 @@ require __DIR__ . '/csv_test_helper.php';
 require __DIR__ . '/../classes/import/CsvImportMessages.php';
 require __DIR__ . '/../classes/import/SafeImportState.php';
 
-$cfg = ['QueueAlertMinutes' => 15, 'StaleRunningMinutes' => 30, 'UndoRetentionDays' => 7];
+$cfg = ['QueueAlertMinutes' => 15, 'StaleRunningMinutes' => 30, 'UndoRetentionHours' => 24];
 $now = 1700000000;
 
 function st(array $in)
@@ -92,13 +92,13 @@ check('fallito dopo aver creato: interrotto', 'interrupted', $s['state']);
 check('annullato dal sistema', 'interrupted', st(['item_status' => 4, 'result' => array_merge($ok, ['created' => 2])])['state']);
 check('interrotto dal sistema (5)', 'interrupted', st(['item_status' => 5, 'result' => array_merge($ok, ['created' => 2])])['state']);
 
-// ===== annullamento (D9): 7 giorni dal completamento
-$done = array_merge($ok, ['finished_at' => $now - 6 * 86400]);
-check('annullabile entro 7 giorni', true, st(['item_status' => 3, 'result' => $done])['undo_available']);
-$old = array_merge($ok, ['finished_at' => $now - 8 * 86400]);
+// ===== annullamento (D9): 24 ore dal completamento
+$done = array_merge($ok, ['finished_at' => $now - 23 * 3600]);
+check('annullabile entro 24 ore', true, st(['item_status' => 3, 'result' => $done])['undo_available']);
+$old = array_merge($ok, ['finished_at' => $now - 25 * 3600]);
 $s = st(['item_status' => 3, 'result' => $old]);
-check('oltre 7 giorni: non annullabile', false, $s['undo_available']);
-check('oltre 7 giorni: lo dice', true, $s['undo_expired']);
+check('oltre 24 ore: non annullabile', false, $s['undo_available']);
+check('oltre 24 ore: lo dice', true, $s['undo_expired']);
 check('già annullato: non più annullabile', false, st(['item_status' => 3, 'result' => array_merge($ok, ['undone_at' => $now - 100, 'finished_at' => $now - 200])])['undo_available']);
 check('stato annullato', 'undone', st(['item_status' => 3, 'result' => array_merge($ok, ['undone_at' => $now - 100, 'finished_at' => $now - 200])])['state']);
 

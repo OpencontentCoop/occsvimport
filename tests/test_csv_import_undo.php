@@ -7,18 +7,20 @@ require __DIR__ . '/../classes/import/ImportUndo.php';
 
 $t = 1700000000;
 $objs = [['id' => 1, 'modified' => $t - 60], ['id' => 2, 'modified' => $t], ['id' => 3, 'modified' => $t + 5]];
-$p = ImportUndo::plan($objs, $t, $t + 3600, 7);
+$p = ImportUndo::plan($objs, $t, $t + 3600, 24);
 check('non modificati rimovibili (anche modificati allo stesso istante)', [1, 2], $p['removable']);
 check('modificato dopo: non si tocca', [3], $p['modified']);
 check('non scaduto', false, $p['expired']);
 
-$p = ImportUndo::plan($objs, $t, $t + 8 * 86400, 7);
-check('oltre 7 giorni: scaduto', true, $p['expired']);
+$p = ImportUndo::plan($objs, $t, $t + 25 * 3600, 24);
+check('oltre 24 ore: scaduto', true, $p['expired']);
 check('scaduto: niente rimovibile', [], $p['removable']);
 check('scaduto: niente modificato', [], $p['modified']);
-check('esattamente 7 giorni: ancora ok', false, ImportUndo::plan($objs, $t, $t + 7 * 86400, 7)['expired']);
+check('esattamente 24 ore: ancora ok', false, ImportUndo::plan($objs, $t, $t + 24 * 3600, 24)['expired']);
+check('un giorno e un secondo: scaduto', true, ImportUndo::plan($objs, $t, $t + 86400 + 1, 24)['expired']);
+check('finestra di 48 ore: dopo 25 ore ancora ok', false, ImportUndo::plan($objs, $t, $t + 25 * 3600, 48)['expired']);
 
-$p = ImportUndo::plan([], $t, $t + 10, 7);
+$p = ImportUndo::plan([], $t, $t + 10, 24);
 check('elenco vuoto', ['removable' => [], 'modified' => [], 'expired' => false], $p);
 check('id come interi', [5], ImportUndo::plan([['id' => '5', 'modified' => '10']], $t, $t + 10, 7)['removable']);
 
@@ -43,8 +45,8 @@ $all = range(1, 2003); $seen = []; $q = $all; $n = 0;
 while ($q) { $x = ImportUndo::nextBatch($q, 50); $seen = array_merge($seen, $x['batch']); $q = $x['rest']; $n++; }
 check('2003 elementi in lotti da 50: tutti, nell\'ordine', $all, $seen);
 check('numero di lotti', 41, $n);
-check('si può iniziare entro 7 giorni', true, ImportUndo::canStart($t, $t + 7 * 86400, 7));
-check('non oltre', false, ImportUndo::canStart($t, $t + 7 * 86400 + 1, 7));
+check('si può iniziare entro 24 ore', true, ImportUndo::canStart($t, $t + 24 * 3600, 24));
+check('non oltre', false, ImportUndo::canStart($t, $t + 24 * 3600 + 1, 24));
 
 
 // ===== revisione finale: un contenuto esce dall'elenco dei creati solo se è davvero nel cestino (o non esiste più)

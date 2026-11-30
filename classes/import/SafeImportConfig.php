@@ -10,7 +10,7 @@ class SafeImportConfig
         'MaxRows' => 2000,
         'MaxFileSizeBytes' => 5242880,
         'RetentionMinutes' => 60,
-        'UndoRetentionDays' => 7,
+        'UndoRetentionHours' => 24,
         'QueueAlertMinutes' => 15,
         'StaleRunningMinutes' => 30,
         'UndoBatchSize' => 50,

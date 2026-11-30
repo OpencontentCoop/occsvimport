@@ -57,7 +57,7 @@ Il ruolo `Editor Trasparenza` non ha ancora la policy: dove concederla (installe
 | `MaxRows` | 2000 | righe massime per file |
 | `MaxFileSizeBytes` | 5242880 | dimensione massima (5 MB) |
 | `RetentionMinutes` | 60 | validità di un controllo non confermato |
-| `UndoRetentionDays` | 7 | entro quanti giorni si può annullare |
+| `UndoRetentionHours` | 24 | entro quante ore dalla fine dell'importazione si può annullare: dopo, altri possono aver già lavorato sui contenuti (modifiche, figli, riferimenti) e l'annullamento diventerebbe rischioso |
 | `QueueAlertMinutes` | 15 | oltre, il modale segnala che l'import in coda non è partito |
 | `StaleRunningMinutes` | 30 | oltre, un import «in esecuzione» senza battito è considerato fermo e recuperato |
 | `UndoBatchSize` / `UndoBatchSeconds` | 50 / 15 | contenuti e secondi massimi per richiesta di annullamento |
