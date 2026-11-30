@@ -3,6 +3,7 @@
 [ImportSettings]
 AvailableSourceHandlers[]=csvimporthandler
 AvailableSourceHandlers[]=csvimporthandlerlotto
+AvailableSourceHandlers[]=csvimportvalidatedhandler
 AvailableSourceHandlers[]=googlespreadsheetimporthandler
 AvailableSourceHandlers[]=ocmimporthandler
 AvailableSourceHandlers[]=prefixedcsvimporthandler
@@ -19,6 +20,13 @@ DefaultParentNodeID=2
 Enabled=true
 Name=CSV Import Handler Lotto
 ClassName=CSVImportHandlerLotto
+Debug=enabled
+DefaultParentNodeID=2
+
+[csvimportvalidatedhandler-HandlerSettings]
+Enabled=true
+Name=CSV Import Handler (controllato)
+ClassName=CSVImportValidatedHandler
 Debug=enabled
 DefaultParentNodeID=2
 
