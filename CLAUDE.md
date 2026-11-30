@@ -108,7 +108,7 @@ Righe di `ezsite_data` (condivisa tra container, anche quello del cron di ripieg
 
 ## Log
 
-`var/log/csvimport_safe.log` **e standard error** (riga con prefisso `csvimport_safe `, così Loki su Boat la raccoglie: i file dentro il container non sono raccolti e si perdono a ogni rilascio; non lo standard output, che nel cron è l'output del comando). Una riga JSON per evento (`validate`, `confirm`, `undo_*`, `access_denied`, `purge`, `trim_pending`, `exception`, …). **Nessun dato personale**: ci sono id, conteggi, classe, durata in ms; mai valori delle celle. Gli errori vanno anche in `error.log`.
+`var/log/csvimport_safe.log` **e standard error** (riga con prefisso `csvimport_safe `, così Loki su Boat la raccoglie: i file dentro il container non sono raccolti e si perdono a ogni rilascio; non lo standard output, che nel cron è l'output del comando). L'esecuzione in background (`SafeImportQueue::launchCommand`) scarta solo lo standard output: con `2>&1` anche `import_start`, `import_end` e gli errori di riga andrebbero persi. Una riga JSON per evento (`validate`, `confirm`, `undo_*`, `access_denied`, `purge`, `trim_pending`, `exception`, …). **Nessun dato personale**: ci sono id, conteggi, classe, durata in ms; mai valori delle celle. Gli errori vanno anche in `error.log`.
 
 ## Test
 

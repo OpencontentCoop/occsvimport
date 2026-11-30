@@ -195,6 +195,24 @@ class SafeImportQueue
     }
 
     /**
+     * Il comando che lancia l'esecutore in background. Si scarta solo lo standard output: lo standard error resta
+     * quello del processo che lo lancia (il container), perché è dove l'esecutore scrive il registro
+     * (import_start, import_end, errori di riga) che il monitoraggio raccoglie.
+     *
+     * @param string $siteAccess
+     * @param int $delaySeconds con ritardo serve a ripartire DOPO che l'esecutore in corso ha finito e liberato il blocco globale
+     * @return string
+     */
+    public static function launchCommand($siteAccess, $delaySeconds = 0)
+    {
+        $run = 'php runcronjobs.php -q -s' . escapeshellarg($siteAccess) . ' sqliimport_run';
+
+        return $delaySeconds > 0
+            ? '(sleep ' . (int)$delaySeconds . '; ' . $run . ') > /dev/null &'
+            : $run . ' > /dev/null &';
+    }
+
+    /**
      * Lancia sqliimport_run in background, come fa già l'assistente migrazione
      * (OCMigrationSpreadsheet). Se non parte, resta il cron: il widget lo dice dopo QueueAlertMinutes.
      *
@@ -211,12 +229,7 @@ class SafeImportQueue
             if ($siteAccess === null) {
                 return false;
             }
-            $run = 'php runcronjobs.php -q -s' . escapeshellarg($siteAccess) . ' sqliimport_run';
-            // con ritardo: serve a ripartire DOPO che l'esecutore in corso ha finito e liberato il blocco globale
-            $command = $delaySeconds > 0
-                ? '(sleep ' . (int)$delaySeconds . '; ' . $run . ') > /dev/null 2>&1 &'
-                : $run . ' > /dev/null 2>&1 &';
-            exec($command);
+            exec(self::launchCommand($siteAccess, $delaySeconds));
             SafeImportLog::event('launch', ['site_access' => $siteAccess, 'delay' => (int)$delaySeconds]);
 
             return true;
