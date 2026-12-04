@@ -104,6 +104,14 @@ class EzImportClass
                 case 'ezobjectrelationlist':
                     $content = $attribute->content();
                     $descriptor['classConstraints'] = isset($content['class_constraint_list']) ? array_values((array)$content['class_constraint_list']) : [];
+                    if ($type === 'ezobjectrelationlist') {
+                        // stesso limite del form di modifica (openpa.ini [AttributeHandlers] MaxRelations)
+                        $descriptor['maxItems'] = SafeImportConfig::maxRelationsFor(
+                            SafeImportConfig::maxRelationsMapFromIni(),
+                            $classIdentifier,
+                            $descriptor['identifier']
+                        );
+                    }
                     break;
             }
 
