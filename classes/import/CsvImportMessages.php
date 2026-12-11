@@ -46,7 +46,7 @@ class CsvImportMessages
         'selection_too_many' => 'Riga {riga} · {colonna}: si può scegliere un solo valore.',
         'relation_none' => 'Riga {riga} · {colonna}: non trovo «{valore}» tra i contenuti del sito. Controlla l\'elenco dei nomi validi.',
         'relation_ambiguous' => 'Riga {riga} · {colonna}: esistono {quanti} contenuti chiamati «{valore}». Indica il codice del contenuto.',
-        'relation_too_many' => 'Riga {riga} · {colonna}: si possono indicare al massimo {massimo} contenuti.',
+        'relation_too_many' => 'Riga {riga} · {colonna}: hai indicato troppi contenuti (il massimo consentito è {massimo}).',
         'richtext_forbidden' => 'Riga {riga} · {colonna}: il testo contiene elementi non ammessi ({tag}). Toglili o sostituiscili e ricarica il file.',
         'richtext_media' => 'Riga {riga} · {colonna}: immagini, audio e video non si possono inserire nel testo.',
         'tag_none' => 'Riga {riga} · {colonna}: non trovo «{valore}» tra le voci ammesse. Controlla l\'elenco dei valori ammessi.',

@@ -53,6 +53,8 @@ foreach ($config['EnabledClasses'] as $identifier) {
         'value_columns' => $columns,
         'max_rows' => (int)$config['MaxRows'],
         'max_mb' => (int)max(1, floor($config['MaxFileSizeBytes'] / 1048576)),
+        // modello alternativo al CSV scaricabile (TemplateUrl[<classe>], solo https): assente se non configurato
+        'template_url' => SafeImportConfig::templateUrl($config, $identifier),
     ];
 }
 SafeImportHttp::json(['ok' => true, 'classes' => $classes]);

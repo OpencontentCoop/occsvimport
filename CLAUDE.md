@@ -46,7 +46,7 @@ Le viste del flusso sicuro richiedono la funzione **`csvimport/safe_import`**, a
 - Chi ha già `csvimport/*` (è la policy del ruolo `Editor Backend` dell'assistente di migrazione, quindi admin e tenant che usano il legacy) continua a usare le viste legacy come prima, e passa anche i controlli di accesso delle viste nuove: vede il modale, ma solo se la classe è abilitata in `[SafeImport]` e ha `create` sul nodo, perché i controlli del codice restano. Una policy `csvimport/import` da sola non apre nemmeno le viste legacy (il filtro di modulo non guarda le funzioni).
 - Nel template, `fetch('user', 'has_access_to', hash('module','csvimport','function','safe_import'))` (il parametro si chiama `function`, non `view`).
 
-Il ruolo `Editor Trasparenza` non ha ancora la policy: dove concederla (installer o `saasopenpa-settings`) è una decisione di rollout da prendere prima di attivare su un ente.
+Il ruolo `Editor Trasparenza` non ha la policy: **non va aggiunta lì**, perché lo step `role` dell'installer riscrive tutte le policy del ruolo dal suo yml a ogni applicazione e una policy aggiunta a mano sparisce. I permessi di import si danno con un ruolo dedicato fornito dal modulo installer che porta la classe (es. `Editor Procedimenti Amministrativi` in `trasparenza-additional-anac-schemes`), con `csvimport/safe_import` e le policy della classe limitate alla pagina giusta.
 
 ## Configurazione (`settings/csvimport.ini`, blocco `[SafeImport]`)
 
@@ -54,6 +54,7 @@ Il ruolo `Editor Trasparenza` non ha ancora la policy: dove concederla (installe
 
 | Chiave | Default | Significato |
 |---|---|---|
+| `TemplateUrl[<classe>]` | — | indirizzo di un modello alternativo al CSV (es. un Google Fogli): se presente la vista `classes` lo restituisce come `template_url` e il modale mostra il link al posto del download. Solo `https://` (senza spazi); un valore diverso si scarta e si torna al download automatico. La vista `template` resta disponibile |
 | `MaxRows` | 2000 | righe massime per file |
 | `MaxFileSizeBytes` | 5242880 | dimensione massima (5 MB) |
 | `RetentionMinutes` | 60 | validità di un controllo non confermato |
@@ -63,6 +64,8 @@ Il ruolo `Editor Trasparenza` non ha ancora la policy: dove concederla (installe
 | `StaleRunningMinutes` | 30 | oltre, un import «in esecuzione» senza battito è considerato fermo e recuperato |
 | `UndoBatchSize` / `UndoBatchSeconds` | 50 / 15 | contenuti e secondi massimi per richiesta di annullamento |
 | `MaxPendingValidations` | 3 | controlli non confermati per utente (oltre, i più vecchi si scartano) |
+
+**Limite di oggetti nei campi relazione:** per gli `ezobjectrelationlist` il Controlla applica lo stesso limite del form di modifica, letto da `openpa.ini` `[AttributeHandlers] MaxRelations[classe/attributo]=N` (se il blocco non esiste, nessun limite: l'estensione non dipende da `openpa`). Una cella con più contenuti del massimo dà `relation_too_many` e, come ogni errore, blocca tutto il file (`SafeImportConfig::maxRelationsFor`).
 
 Una classe viene accettata solo se `ClassImportability` la giudica sicura: attributi nascosti esclusi, e **un attributo obbligatorio di tipo non supportato blocca la classe**.
 
